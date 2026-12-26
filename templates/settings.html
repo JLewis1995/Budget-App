@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Settings</h1>
+{% if usaved %}<p class="hint">Username changed. Use the new username the next time you log in.</p>{% endif %}
+{% if uerror == 'wrong' %}<p class="hint error">The current password is not right.</p>{% endif %}
+{% if uerror == 'invalid' %}<p class="hint error">The username must be 3 to 32 characters: letters, numbers, dot, dash or underscore.</p>{% endif %}
+{% if saved %}<p class="hint">Password changed. Use the new password the next time you log in.</p>{% endif %}
+
+<section class="card">
+  <h2>Change username</h2>
+  <p class="hint">Current username: <strong>{{ username }}</strong>. Changing it requires your current password.</p>
+  <form method="post" action="/settings/username">
+    <p><label>New username<br><input name="new_username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label></p>
+    <p><label>Current password<br><input type="password" name="current" autocomplete="current-password" required></label></p>
+    <button type="submit">Change username</button>
+  </form>
+</section>
+
+{% if error == 'wrong' %}<p class="hint error">The current password is not right.</p>{% endif %}
+{% if error == 'short' %}<p class="hint error">The new password must be at least 12 characters.</p>{% endif %}
+{% if error == 'mismatch' %}<p class="hint error">The two new passwords do not match.</p>{% endif %}
+
+<section class="card">
+  <h2>Change password</h2>
+  <p class="hint">You log in as <strong>budget</strong>. The password is stored as a salted hash, never in plain text.</p>
+  <form method="post" action="/settings/password">
+    <p><label>Current password<br><input type="password" name="current" autocomplete="current-password" required></label></p>
+    <p><label>New password (12 characters or more)<br><input type="password" name="new" autocomplete="new-password" minlength="12" required></label></p>
+    <p><label>Repeat new password<br><input type="password" name="confirm" autocomplete="new-password" minlength="12" required></label></p>
+    <button type="submit">Change password</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Debts &amp; assets</h1>
+
+<section class="card summary">
+  <table>
+    <tbody>
+      <tr><td>Assets</td><td class="num">{{ asset_total|money }}</td></tr>
+      <tr><td>Loans</td><td class="num">{{ loan_total|money }}</td></tr>
+      <tr><td>Minimum loan payments per month</td><td class="num">{{ min_total|money }}</td></tr>
+      <tr class="total"><td>Net worth (assets − loans)</td><td class="num">{{ net_worth|money }}</td></tr>
+    </tbody>
+  </table>
+</section>
+
+{% for title, kind, items, total in [('Loans', 'loan', loans, loan_total), ('Assets', 'asset', assets, asset_total)] %}
+<section class="card">
+  <h2>{{ title }}</h2>
+  <table class="debts">
+    <thead><tr><th>Name</th><th>Location</th><th>Rate</th><th class="num">Balance</th><th class="num">Min. payment</th><th></th></tr></thead>
+    <tbody>
+      {% for r in items %}
+      <tr>
+        <td><input form="g{{ r.id }}" name="name" value="{{ r.name }}"></td>
+        <td><input form="g{{ r.id }}" name="location" value="{{ r.location }}"></td>
+        <td><input form="g{{ r.id }}" name="rate" value="{{ r.rate }}"></td>
+        <td><input form="g{{ r.id }}" name="balance" value="{{ r.balance }}" class="amt"></td>
+        <td><input form="g{{ r.id }}" name="min_payment" value="{{ '' if r.min_payment is none else r.min_payment }}" class="amt"></td>
+        <td class="actions">
+          <button form="g{{ r.id }}">Save</button>
+          <button form="gd{{ r.id }}" class="danger">×</button>
+        </td>
+      </tr>
+      {% endfor %}
+      <tr class="addrow">
+        <td><input form="new-{{ kind }}" name="name" placeholder="New {{ kind }}" required{{ ' autofocus' if focus == kind }}></td>
+        <td><input form="new-{{ kind }}" name="location"></td>
+        <td><input form="new-{{ kind }}" name="rate"></td>
+        <td><input form="new-{{ kind }}" name="balance" class="amt"></td>
+        <td><input form="new-{{ kind }}" name="min_payment" class="amt"></td>
+        <td><button form="new-{{ kind }}">Add</button></td>
+      </tr>
+      <tr class="total"><td colspan="3">Total</td><td class="num">{{ total|money }}</td><td colspan="2"></td></tr>
+    </tbody>
+  </table>
+  <form id="new-{{ kind }}" method="post" action="/debt/add">
+    <input type="hidden" name="kind" value="{{ kind }}">
+    <button hidden aria-hidden="true"></button>
+  </form>
+</section>
+{% endfor %}
+
+{% for r in loans + assets %}
+<form id="g{{ r.id }}" method="post" action="/debt/{{ r.id }}/save"><button hidden aria-hidden="true"></button></form>
+<form id="gd{{ r.id }}" method="post" action="/debt/{{ r.id }}/delete"></form>
+{% endfor %}
+{% endblock %}

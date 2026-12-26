@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Spending by category</h1>
+{% if error == 'exists' %}<p class="hint error">That category name is already in use.</p>{% endif %}
+{% if error == 'in-use' %}<p class="hint error">That category is used by items. Move or rename those items first.</p>{% endif %}
+<p class="hint">Expense lines only: bills, credit card, mandatory savings, and discretionary savings items.</p>
+
+<section class="card">
+  <table>
+    <thead><tr><th>Category</th><th class="num">Monthly</th><th class="num">Yearly</th><th class="num">Share</th><th style="width:30%"></th></tr></thead>
+    <tbody>
+      {% for r in rollup.rows %}
+      <tr>
+        <td><span class="dot" style="background: {{ cat_color(r.name) }}"></span><a href="/categories/{{ r.name|urlencode }}">{{ r.name }}</a></td>
+        <td class="num">{{ r.monthly|money }}</td>
+        <td class="num">{{ r.yearly|money }}</td>
+        <td class="num">{{ '%.1f'|format(r.share) }}%</td>
+        <td><div class="bar"><span style="width: {{ r.share }}%; background: {{ cat_color(r.name) }}"></span></div></td>
+      </tr>
+      {% endfor %}
+      <tr class="total">
+        <td>Total</td>
+        <td class="num">{{ rollup.total.monthly|money }}</td>
+        <td class="num">{{ rollup.total.yearly|money }}</td>
+        <td class="num">100%</td><td></td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="card">
+  <h2>Manage categories</h2>
+  <p class="hint">Renaming a category updates every item that uses it. A category can only be deleted when no items use it.</p>
+  <table>
+    <thead><tr><th>Name</th><th>Color</th><th class="num">Items</th><th></th></tr></thead>
+    <tbody>
+      {% for cat in cats %}
+      <tr>
+        <td><input form="cf{{ cat.id }}" name="name" value="{{ cat.name }}"></td>
+        <td><input form="cf{{ cat.id }}" name="color" type="color" value="{{ cat.color }}" class="swatch"></td>
+        <td class="num">{{ cat.uses }}</td>
+        <td class="actions">
+          <button form="cf{{ cat.id }}">Save</button>
+          <button form="cd{{ cat.id }}" class="danger">×</button>
+        </td>
+      </tr>
+      {% endfor %}
+      <tr class="addrow">
+        <td><input form="cadd" name="name" placeholder="New category" required></td>
+        <td><input form="cadd" name="color" type="color" value="#6b7280" class="swatch"></td>
+        <td></td>
+        <td><button form="cadd">Add</button></td>
+      </tr>
+    </tbody>
+  </table>
+  <form id="cadd" method="post" action="/category/add"></form>
+  {% for cat in cats %}
+  <form id="cf{{ cat.id }}" method="post" action="/category/{{ cat.id }}/save"></form>
+  <form id="cd{{ cat.id }}" method="post" action="/category/{{ cat.id }}/delete" onsubmit="return confirm('Delete {{ cat.name|e }}?')"></form>
+  {% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Budget snapshot</h1>
+
+<section class="card summary">
+  <table class="sheet">
+    <thead>
+      <tr><th>Description</th><th class="num">Pay-Period</th><th class="num">Monthly</th><th class="num">Yearly</th></tr>
+    </thead>
+    <tbody>
+      {% for r in snap.summary %}
+      {% set kind = 'sav' if r.label in ['Other Savings', 'Discretionary Savings', 'Mandatory Savings'] else 'exp' %}
+      <tr class="{{ kind }}">
+        {% set tabkey = {'Credit Card': 'card', 'Discretionary Savings': 'discretionary', 'Mandatory Savings': 'mandatory'}.get(r.label, 'bill') %}
+        <td><a href="/items?tab={{ tabkey }}">{{ r.label }}</a></td>
+        <td class="num">{{ r.pay|money0 }}</td><td class="num">{{ r.monthly|money0 }}</td><td class="num">{{ r.yearly|money0 }}</td>
+      </tr>
+      {% endfor %}
+      <tr class="total">
+        <td>Total</td>
+        <td class="num">{{ snap.summary_total.pay|money0 }}</td><td class="num">{{ snap.summary_total.monthly|money0 }}</td><td class="num">{{ snap.summary_total.yearly|money0 }}</td>
+      </tr>
+      <tr class="spacer"><td colspan="4"></td></tr>
+      <tr class="total inc">
+        <td><a href="/items?tab=income">Current Net Pay</a></td>
+        <td class="num">{{ snap.net_pay.pay|money0 }}</td><td class="num">{{ snap.net_pay.monthly|money0 }}</td><td class="num">{{ snap.net_pay.yearly|money0 }}</td>
+      </tr>
+      <tr class="total {{ 'pos' if snap.left_over.yearly >= 0 else 'neg' }}">
+        <td><a href="/items?tab=discretionary">Discretionary</a></td>
+        <td class="num">{{ snap.left_over.pay|money0 }}</td><td class="num">{{ snap.left_over.monthly|money0 }}</td><td class="num">{{ snap.left_over.yearly|money0 }}</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="hint">Discretionary is what is left of net pay after the items above. It has no target; positive is the goal.</p>
+</section>
+
+<section class="card">
+  <h2>Coming up</h2>
+  {% if upcoming %}
+  <table class="sheet">
+    <thead><tr><th>Item</th><th>Due</th><th class="num">Yearly amount</th></tr></thead>
+    <tbody>
+      {% for u in upcoming %}
+      <tr>
+        <td><a href="/items?tab={{ u.section }}">{{ u.name }}</a></td>
+        <td>{{ u.due }}{% if ', ' in u.months %} <span class="hint">(also {{ u.months }})</span>{% endif %}</td>
+        <td class="num">{{ u.yearly|money0 }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="hint">Nothing due in this month or the next two.</p>
+  {% endif %}
+  <p class="hint">Lists yearly and semi-yearly items whose note names a month. Items without a month in their note are not shown.</p>
+</section>
+
+<details class="card">
+  <summary><h2>Gross to net</h2></summary>
+  {% if snap.walk %}
+  <table class="sheet">
+    <thead>
+      <tr><th>Description</th><th class="num">Pay-Period</th><th class="num">Monthly</th><th class="num">Yearly</th></tr>
+    </thead>
+    <tbody>
+      {% for label, v, style in snap.walk.rows %}
+      <tr class="{{ 'total inc' if style == 'bold' else 'sav' }}"><td>{{ label }}</td>
+        <td class="num">{{ v.pay|money0 }}</td><td class="num">{{ v.monthly|money0 }}</td><td class="num">{{ v.yearly|money0 }}</td></tr>
+      {% endfor %}
+      <tr class="spacer"><td colspan="4"></td></tr>
+      <tr class="sav"><td>Employer 401k (not from pay)</td>
+        <td class="num">{{ snap.walk.employer.pay|money0 }}</td><td class="num">{{ snap.walk.employer.monthly|money0 }}</td><td class="num">{{ snap.walk.employer.yearly|money0 }}</td></tr>
+      <tr class="total"><td>Total saved (deductions, employer, mandatory, discretionary, other savings)</td>
+        <td class="num">{{ snap.walk.savings.pay|money0 }}</td><td class="num">{{ snap.walk.savings.monthly|money0 }}</td><td class="num">{{ snap.walk.savings.yearly|money0 }}</td></tr>
+    </tbody>
+  </table>
+  <p class="hint">Savings rate: {{ '%.1f'|format(snap.walk.rate) }}% of gross. The unexplained difference is what the itemized lines do not account for; it goes to zero when every tax is listed.</p>
+  {% else %}
+  <p class="hint">Enter the gross amount on the paycheck line in Items to see this.</p>
+  {% endif %}
+</details>
+
+<details class="card">
+  <summary><h2>Where the money goes</h2></summary>
+  <table>
+    <thead><tr><th>Category</th><th class="num">Monthly</th><th class="num">Share</th><th style="width:40%"></th></tr></thead>
+    <tbody>
+      {% for r in rollup.rows %}
+      <tr>
+        <td><span class="dot" style="background: {{ cat_color(r.name) }}"></span><a href="/categories/{{ r.name|urlencode }}">{{ r.name }}</a>{% if not r.counted %} <span class="hint">(not counted)</span>{% endif %}</td>
+        <td class="num">{{ r.monthly|money0 }}</td>
+        <td class="num">{{ '%.0f'|format(r.share) }}%</td>
+        <td><div class="bar"><span style="width: {{ r.share }}%; background: {{ cat_color(r.name) }}"></span></div></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</details>
+{% endblock %}

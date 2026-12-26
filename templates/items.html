@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% macro line_row(r, freqs) %}
+<tr class="{{ 'flash' if flash_id == r.id }}">
+  <td style="border-left: 4px solid {{ cat_color(r.category) if r.category else 'transparent' }};"><input form="f{{ r.id }}" name="name" value="{{ r.name }}"></td>
+  <td><input form="f{{ r.id }}" name="amount" type="text" inputmode="decimal" value="{{ r.amount if r.per_year == -1 else r.amount|money }}" class="amt"></td>
+  <td>
+    <select form="f{{ r.id }}" name="per_year">
+      {% for v, label in freqs %}<option value="{{ v }}" {% if v == r.per_year %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      {% if r.per_year not in freqs|map('first') %}<option value="{{ r.per_year }}" selected>Custom ({{ r.per_year }}x)</option>{% endif %}
+    </select>
+  </td>
+  <td>
+    <select form="f{{ r.id }}" name="category">
+      <option value="">— none —</option>
+      {% for cat in cats %}<option value="{{ cat.name }}" {% if cat.name == r.category %}selected{% endif %}>{{ cat.name }}</option>{% endfor %}
+    </select>
+  </td>
+  {% if r.section == 'deduction' %}
+  <td>
+    <select form="f{{ r.id }}" name="tax_type">
+      {% for v, label in tax_types %}<option value="{{ v }}" {% if v == r.tax_type %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </td>
+  {% endif %}
+  {% if r.section == 'income' %}<td><input form="f{{ r.id }}" name="gross" type="text" inputmode="decimal" placeholder="$0.00" value="{{ '' if r.gross is none else r.gross|money }}" class="amt"></td>{% endif %}
+  <td class="num">{{ r.pay|money }}</td>
+  <td class="num">{{ r.monthly|money }}</td>
+  <td class="num">{{ r.yearly|money }}</td>
+  <td class="actions">
+    <button form="f{{ r.id }}">Save</button>
+    <button form="d{{ r.id }}" class="danger">×</button>
+  </td>
+</tr>
+{% endmacro %}
+
+{% block content %}
+<h1>Items</h1>
+
+<nav class="tabs">
+  {% for key in section_order %}
+  <a href="/items?tab={{ key }}" class="sec-{{ key }} {{ 'active' if key == tab }}">{{ section_labels[key].split(' (')[0] }}</a>
+  {% endfor %}
+</nav>
+
+
+{% set key = tab %}
+<section class="card sec-{{ key }}">
+  <h2>{{ section_labels[key] }}</h2>
+  <table class="items">
+    <thead>
+      <tr>
+        <th>Item</th><th class="num">Amount</th><th>Frequency</th><th>Category</th>{% if key == 'deduction' %}<th>Tax type</th>{% endif %}{% if key == 'income' %}<th class="num">Gross yearly</th>{% endif %}
+        <th class="num">Pay period</th><th class="num">Monthly</th><th class="num">Yearly</th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in snap.sections[key] %}{{ line_row(r, freqs) }}{% endfor %}
+      {% if key == 'card' or key == 'bill' %}
+      <tr class="total">
+        <td colspan="4">{{ 'Credit card total' if key == 'card' else 'Bills total (excl. credit card)' }}</td>
+        <td class="num">{{ (snap.card.pay if key == 'card' else snap.totals.bill.pay)|money }}</td>
+        <td class="num">{{ (snap.card.monthly if key == 'card' else snap.totals.bill.monthly)|money }}</td>
+        <td class="num">{{ (snap.card.yearly if key == 'card' else snap.totals.bill.yearly)|money }}</td>
+        <td></td>
+      </tr>
+      {% endif %}
+      <tr class="addrow">
+        <td><input form="new-{{ key }}" name="name" placeholder="New item" required{{ ' autofocus' if focus == 'add' }}></td>
+        <td><input form="new-{{ key }}" name="amount" type="text" inputmode="decimal" placeholder="$0.00" class="amt"></td>
+        <td>
+          <select form="new-{{ key }}" name="per_year">
+            {% for v, label in freqs %}<option value="{{ v }}" {% if v == (24 if key == 'income' or key == 'deduction' else 12 if key in ['bill','card'] else 1) %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        </td>
+        <td>
+          <select form="new-{{ key }}" name="category">
+            <option value="">— none —</option>
+            {% for cat in cats %}<option value="{{ cat.name }}">{{ cat.name }}</option>{% endfor %}
+          </select>
+        </td>
+        {% if key == 'deduction' %}
+        <td>
+          <select form="new-{{ key }}" name="tax_type">
+            {% for v, label in tax_types %}<option value="{{ v }}">{{ label }}</option>{% endfor %}
+          </select>
+        </td>
+        {% endif %}
+        {% if key == 'income' %}<td><input form="new-{{ key }}" name="gross" type="text" inputmode="decimal" placeholder="$0.00" class="amt"></td>{% endif %}
+        <td colspan="3"></td>
+        <td><button form="new-{{ key }}">Add</button></td>
+      </tr>
+    </tbody>
+  </table>
+  <form id="new-{{ key }}" method="post" action="/line/add">
+    <input type="hidden" name="section" value="{{ key }}">
+    <button hidden aria-hidden="true"></button>
+  </form>
+</section>
+
+{% for r in snap.lines %}
+<form id="f{{ r.id }}" method="post" action="/line/{{ r.id }}/save"><button hidden aria-hidden="true"></button></form>
+<form id="d{{ r.id }}" method="post" action="/line/{{ r.id }}/delete" onsubmit="return confirm('Delete {{ r.name|e }}?')"></form>
+{% endfor %}
+{% endblock %}

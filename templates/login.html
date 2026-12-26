@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log in · Budget</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main style="max-width: 360px; margin-top: 12vh;">
+    <h1>Budget</h1>
+    {% if error %}<p class="hint error">Wrong username or password.</p>{% endif %}
+    <section class="card">
+      <form method="post" action="/login">
+        <p><label>Username<br><input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus></label></p>
+        <p><label>Password<br><input type="password" name="password" autocomplete="current-password" required></label></p>
+        <button type="submit">Log in</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

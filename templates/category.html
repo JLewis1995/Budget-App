@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<p><a href="/categories">← All categories</a></p>
+<h1>{{ name }}</h1>
+
+<section class="card">
+  <table>
+    <thead><tr><th>Item</th><th>Section</th><th class="num">Pay period</th><th class="num">Monthly</th><th class="num">Yearly</th><th>Note</th></tr></thead>
+    <tbody>
+      {% for r in lines %}
+      <tr>
+        <td>{{ r.name }}</td>
+        <td>{{ section_labels[r.section].split(' (')[0] }}</td>
+        <td class="num">{{ r.pay|money }}</td>
+        <td class="num">{{ r.monthly|money }}</td>
+        <td class="num">{{ r.yearly|money }}</td>
+        <td>{{ r.note }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6">No items in this category.</td></tr>
+      {% endfor %}
+      <tr class="total">
+        <td colspan="2">Total</td>
+        <td class="num">{{ total.pay|money }}</td>
+        <td class="num">{{ total.monthly|money }}</td>
+        <td class="num">{{ total.yearly|money }}</td>
+        <td></td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="hint">Edit these items on the <a href="/">Snapshot</a> page.</p>
+</section>
+{% endblock %}

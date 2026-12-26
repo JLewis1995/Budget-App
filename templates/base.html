@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} · Budget</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script>
+    // Apply the saved theme before the page paints. No saved choice means follow the system setting.
+    (function () {
+      var t = localStorage.getItem("theme");
+      if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+</head>
+<body>
+  <nav class="topnav">
+    <a class="brand" href="/">Budget</a>
+    <a href="/" {% if title == 'Snapshot' %}class="active"{% endif %}>Snapshot</a>
+    <a href="/items" {% if title == 'Items' %}class="active"{% endif %}>Items</a>
+    <a href="/categories" {% if title.startswith('Categor') %}class="active"{% endif %}>Categories</a>
+    <a href="/wants" {% if title == 'Wants' %}class="active"{% endif %}>Wants</a>
+    <a href="/debts" {% if title == 'Debts & assets' %}class="active"{% endif %}>Debts &amp; assets</a>
+    <a href="/whatif" {% if title == 'What if' %}class="active"{% endif %}>What if</a>
+    <a href="/settings" {% if title == 'Settings' %}class="active"{% endif %}>Settings</a>
+    <button type="button" class="theme-toggle" id="theme-toggle" title="Switch light and dark mode">Theme</button>
+    <form method="post" action="/logout" style="margin: 0;"><button type="submit" class="theme-toggle">Log out</button></form>
+  </nav>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var btn = document.getElementById("theme-toggle");
+      function current() {
+        var set = root.getAttribute("data-theme");
+        if (set) return set;
+        return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      }
+      btn.addEventListener("click", function () {
+        var next = current() === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        localStorage.setItem("theme", next);
+      });
+    })();
+  </script>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

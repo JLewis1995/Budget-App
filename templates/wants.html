@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Wants</h1>
+<datalist id="statuses">
+  {% for s in statuses %}<option value="{{ s }}">{% endfor %}
+</datalist>
+
+{% for group, items in groups.items() %}
+<details class="card" data-table="{{ group }}">
+  <summary><h2>{{ group }} <span class="hint">{{ group_totals[group]|money }} priced · {{ items|length }} item{{ '' if items|length == 1 else 's' }}</span></h2></summary>
+  <table class="wants">
+    <thead><tr><th></th><th>Item</th><th class="num">Price</th><th>Status</th><th>Link</th><th>Note</th><th>Table</th><th></th></tr></thead>
+    <tbody>
+      {% for r in items %}
+      <tr>
+        <td><span class="grip" draggable="true" data-id="{{ r.id }}" title="Drag onto another table">⠿</span></td>
+        <td><input form="w{{ r.id }}" name="name" value="{{ r.name }}"></td>
+        <td><input form="w{{ r.id }}" name="price" value="{{ '' if r.price is none else r.price|money }}" class="amt"></td>
+        <td><input form="w{{ r.id }}" name="status" list="statuses" value="{{ r.status }}"></td>
+        <td><input form="w{{ r.id }}" name="link" value="{{ r.link }}"></td>
+        <td><input form="w{{ r.id }}" name="note" value="{{ r.note }}"></td>
+        <td>
+          <select form="w{{ r.id }}" name="category">
+            {% for t in groups %}<option value="{{ t }}" {% if t == r.category %}selected{% endif %}>{{ t }}</option>{% endfor %}
+          </select>
+        </td>
+        <td class="actions">
+          <button form="w{{ r.id }}">Save</button>
+          <button form="wd{{ r.id }}" class="danger">×</button>
+        </td>
+      </tr>
+      {% endfor %}
+      <tr class="addrow">
+        <td></td>
+        <td><input form="new-{{ loop.index }}" name="name" placeholder="New item" required{{ ' autofocus' if focus == group }}></td>
+        <td><input form="new-{{ loop.index }}" name="price" class="amt"></td>
+        <td><input form="new-{{ loop.index }}" name="status" list="statuses"></td>
+        <td><input form="new-{{ loop.index }}" name="link"></td>
+        <td><input form="new-{{ loop.index }}" name="note"></td>
+        <td></td>
+        <td><button form="new-{{ loop.index }}">Add</button></td>
+      </tr>
+    </tbody>
+  </table>
+  {% if not items %}
+  <p><button form="td{{ table_ids[group] }}" class="danger">Delete empty table</button></p>
+  {% endif %}
+  <form id="new-{{ loop.index }}" method="post" action="/want/add">
+    <input type="hidden" name="category" value="{{ group }}">
+    <button hidden aria-hidden="true"></button>
+  </form>
+</details>
+{% endfor %}
+
+<section class="card">
+  <h2>New table</h2>
+  <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin: 14px 0;">
+    <input form="newtable" name="name" placeholder="Table name" required>
+    <button form="newtable">Create table</button>
+  </div>
+  <form id="newtable" method="post" action="/want-table/add"></form>
+</section>
+
+{% for items in groups.values() %}{% for r in items %}
+<form id="w{{ r.id }}" method="post" action="/want/{{ r.id }}/save"><button hidden aria-hidden="true"></button></form>
+<form id="wd{{ r.id }}" method="post" action="/want/{{ r.id }}/delete"></form>
+{% endfor %}{% endfor %}
+{% for group, items in groups.items() if not items %}
+<form id="td{{ table_ids[group] }}" method="post" action="/want-table/{{ table_ids[group] }}/delete"></form>
+{% endfor %}
+
+<script>
+// Drag an item's handle onto a table to move it there. The move is posted as a form, so the page reloads with the item in place.
+document.querySelectorAll('.grip').forEach(function (g) {
+  g.addEventListener('dragstart', function (e) {
+    e.dataTransfer.setData('text/plain', g.dataset.id);
+    e.dataTransfer.effectAllowed = 'move';
+    g.closest('tr').classList.add('dragging');
+  });
+  g.addEventListener('dragend', function () {
+    g.closest('tr').classList.remove('dragging');
+  });
+});
+document.querySelectorAll('details[data-table]').forEach(function (d) {
+  d.addEventListener('dragover', function (e) {
+    e.preventDefault();
+    d.classList.add('drop');
+  });
+  d.addEventListener('dragleave', function () {
+    d.classList.remove('drop');
+  });
+  d.addEventListener('drop', function (e) {
+    e.preventDefault();
+    d.classList.remove('drop');
+    var id = e.dataTransfer.getData('text/plain');
+    if (!id) return;
+    var f = document.createElement('form');
+    f.method = 'post';
+    f.action = '/want/' + id + '/move';
+    var i = document.createElement('input');
+    i.type = 'hidden';
+    i.name = 'category';
+    i.value = d.dataset.table;
+    f.appendChild(i);
+    document.body.appendChild(f);
+    f.submit();
+  });
+});
+</script>
+{% endblock %}
