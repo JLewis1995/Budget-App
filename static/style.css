@@ -134,3 +134,29 @@ tr[hidden] { display: none !important; }
 tr.parent td { font-weight: 600; }
 .toggle { font-size: 0.8em; padding: 2px 8px; margin-left: 6px; }
 .muted { color: #6b7280; }
+
+/* Phones: item rows show the name and the three totals. Tap the name to open the full editor. */
+@media (max-width: 700px) {
+  table.items th.edit, table.items td.edit { display: none; }
+  table.items tr.line .edit-btn, table.items tr.parent .edit-btn { display: none; }
+  table.items tr.line.open, table.items tr.parent.open {
+    display: block; padding: 10px 0; border-bottom: 1px solid var(--line);
+  }
+  table.items tr.line.open td, table.items tr.parent.open td {
+    display: block; width: 100%; text-align: left; padding: 3px 0; border: none;
+  }
+  table.items tr.line.open td.edit, table.items tr.parent.open td.edit { display: block; }
+  table.items tr.line.open .edit-btn, table.items tr.parent.open .edit-btn { display: inline-block; margin: 6px 6px 0 0; }
+  table.items tr.line.open td[data-label]::before, table.items tr.parent.open td[data-label]::before {
+    content: attr(data-label); display: block; font-size: 0.75em; color: #6b7280;
+  }
+  table.items tr.open input, table.items tr.open select { width: 100% !important; text-align: left; }
+  table.items tr.line.open td.num, table.items tr.parent.open td.num { text-align: left; }
+  table.items tr.addrow { display: block; padding: 8px 0; border-top: 1px solid var(--line); }
+  table.items tr.addrow td { display: block; width: 100%; padding: 3px 0; border: none; }
+  table.items tr.addrow td:empty { display: none; }
+  table.items tr.addrow input, table.items tr.addrow select { width: 100% !important; }
+  table.items tr.addrow td[colspan] { display: none; }
+  table.items tr.total td[colspan] { white-space: normal; }
+}
+

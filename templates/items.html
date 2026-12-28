@@ -1,42 +1,42 @@
 {% extends "base.html" %}
 
 {% macro line_row(r, freqs, child_of=None) %}
-<tr class="{{ 'flash' if flash_id == r.id }}{{ ' sub kids-' ~ child_of if child_of }}"{{ ' hidden' if child_of }}>
-  <td style="border-left: 4px solid {{ cat_color(r.category) if r.category else 'transparent' }};{{ ' padding-left: 22px;' if child_of }}"><input form="f{{ r.id }}" name="name" value="{{ r.name }}"></td>
-  <td><input form="f{{ r.id }}" name="amount" type="text" inputmode="decimal" value="{{ r.amount if r.per_year == -1 else r.amount|money }}" class="amt"></td>
-  <td>
+<tr class="line {{ 'flash' if flash_id == r.id }}{{ ' sub kids-' ~ child_of if child_of }}"{{ ' hidden' if child_of }}>
+  <td onclick="this.parentNode.classList.toggle('open')" style="border-left: 4px solid {{ cat_color(r.category) if r.category else 'transparent' }};{{ ' padding-left: 22px;' if child_of }}"><input form="f{{ r.id }}" name="name" value="{{ r.name }}"></td>
+  <td class="edit" data-label="Amount"><input form="f{{ r.id }}" name="amount" type="text" inputmode="decimal" value="{{ r.amount if r.per_year == -1 else r.amount|money }}" class="amt"></td>
+  <td class="edit" data-label="Frequency">
     <select form="f{{ r.id }}" name="per_year">
       {% for v, label in freqs %}<option value="{{ v }}" {% if v == r.per_year %}selected{% endif %}>{{ label }}</option>{% endfor %}
       {% if r.per_year not in freqs|map('first') %}<option value="{{ r.per_year }}" selected>Custom ({{ r.per_year }}x)</option>{% endif %}
     </select>
   </td>
-  <td>
+  <td class="edit" data-label="Category">
     <select form="f{{ r.id }}" name="category">
       <option value="">— none —</option>
       {% for cat in cats %}<option value="{{ cat.name }}" {% if cat.name == r.category %}selected{% endif %}>{{ cat.name }}</option>{% endfor %}
     </select>
   </td>
   {% if r.section == 'deduction' %}
-  <td>
+  <td class="edit" data-label="Tax type">
     <select form="f{{ r.id }}" name="tax_type">
       {% for v, label in tax_types %}<option value="{{ v }}" {% if v == r.tax_type %}selected{% endif %}>{{ label }}</option>{% endfor %}
     </select>
   </td>
   {% endif %}
-  {% if r.section == 'income' %}<td><input form="f{{ r.id }}" name="gross" type="text" inputmode="decimal" placeholder="$0.00" value="{{ '' if r.gross is none else r.gross|money }}" class="amt"></td>{% endif %}
-  <td class="num">{{ r.pay|money }}</td>
-  <td class="num">{{ r.monthly|money }}</td>
-  <td class="num">{{ r.yearly|money }}</td>
+  {% if r.section == 'income' %}<td class="edit" data-label="Gross yearly"><input form="f{{ r.id }}" name="gross" type="text" inputmode="decimal" placeholder="$0.00" value="{{ '' if r.gross is none else r.gross|money }}" class="amt"></td>{% endif %}
+  <td class="num" data-label="Pay period">{{ r.pay|money }}</td>
+  <td class="num" data-label="Monthly">{{ r.monthly|money }}</td>
+  <td class="num" data-label="Yearly">{{ r.yearly|money }}</td>
   <td class="actions">
-    {% if r.section == 'bill' and not child_of and not r.is_parent %}<button type="button" class="toggle" data-keep="1" onclick="toggleKids({{ r.id }}, this)">+ sub-line</button>{% endif %}
-    <button form="f{{ r.id }}">Save</button>
-    <button form="d{{ r.id }}" class="danger">×</button>
+    {% if r.section == 'bill' and not child_of and not r.is_parent %}<button type="button" class="toggle edit-btn" data-keep="1" onclick="toggleKids({{ r.id }}, this)">+ sub-line</button>{% endif %}
+    <button class="edit-btn" form="f{{ r.id }}">Save</button>
+    <button class="danger edit-btn" form="d{{ r.id }}">×</button>
   </td>
 </tr>
 {% endmacro %}
 
 {% macro add_sub_row(r) %}
-<tr class="sub kids-{{ r.id }}" hidden>
+<tr class="addrow sub kids-{{ r.id }}" hidden>
   <td style="padding-left: 22px;"><input form="sn{{ r.id }}" name="name" placeholder="New sub-line" required></td>
   <td><input form="sn{{ r.id }}" name="amount" type="text" inputmode="decimal" placeholder="$0.00" class="amt"></td>
   <td>
@@ -57,17 +57,17 @@
 
 {% macro parent_row(r, count) %}
 <tr class="parent">
-  <td style="border-left: 4px solid transparent;"><input form="f{{ r.id }}" name="name" value="{{ r.name }}"></td>
-  <td class="num muted">{{ count }} sub-line{{ '' if count == 1 else 's' }}</td>
+  <td onclick="this.parentNode.classList.toggle('open')" style="border-left: 4px solid transparent;"><input form="f{{ r.id }}" name="name" value="{{ r.name }}"></td>
+  <td class="num muted edit" data-label="Sub-lines">{{ count }} sub-line{{ '' if count == 1 else 's' }}</td>
   <td></td>
   <td></td>
-  <td class="num">{{ r.pay|money }}</td>
-  <td class="num">{{ r.monthly|money }}</td>
-  <td class="num">{{ r.yearly|money }}</td>
+  <td class="num" data-label="Pay period">{{ r.pay|money }}</td>
+  <td class="num" data-label="Monthly">{{ r.monthly|money }}</td>
+  <td class="num" data-label="Yearly">{{ r.yearly|money }}</td>
   <td class="actions">
     <button type="button" class="toggle" onclick="toggleKids({{ r.id }}, this)">Show</button>
-    <button form="f{{ r.id }}">Save</button>
-    <button form="d{{ r.id }}" class="danger">×</button>
+    <button class="edit-btn" form="f{{ r.id }}">Save</button>
+    <button class="danger edit-btn" form="d{{ r.id }}">×</button>
   </td>
 </tr>
 {% endmacro %}
@@ -88,7 +88,7 @@
   <table class="items">
     <thead>
       <tr>
-        <th>Item</th><th class="num">Amount</th><th>Frequency</th><th>Category</th>{% if key == 'deduction' %}<th>Tax type</th>{% endif %}{% if key == 'income' %}<th class="num">Gross yearly</th>{% endif %}
+        <th>Item</th><th class="num edit">Amount</th><th class="edit">Frequency</th><th class="edit">Category</th>{% if key == 'deduction' %}<th class="edit">Tax type</th>{% endif %}{% if key == 'income' %}<th class="num edit">Gross yearly</th>{% endif %}
         <th class="num">Pay period</th><th class="num">Monthly</th><th class="num">Yearly</th><th></th>
       </tr>
     </thead>
