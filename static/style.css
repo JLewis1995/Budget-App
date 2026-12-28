@@ -169,6 +169,9 @@ tr.newtoggle { display: none; }
   }
   table.items tr.line.open td.edit, table.items tr.parent.open td.edit { display: block; }
   table.items tr.line.open td.actions, table.items tr.parent td.actions { visibility: visible; }
+  /* Mortgage-style groups: the Show button gets its own full-width line under the totals */
+  table.items tr.parent td.actions { grid-column: 1 / -1; text-align: left; }
+  table.items tr.parent td.actions .toggle { display: block; width: 100%; margin: 4px 0 0 0; padding: 6px; font-size: 0.9em; }
   table.items tr.line.open .edit-btn, table.items tr.parent.open .edit-btn { display: inline-block; margin: 6px 6px 0 0; }
   table.items tr.open input, table.items tr.open select { width: 100% !important; text-align: left; }
 
