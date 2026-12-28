@@ -38,6 +38,18 @@ Open http://127.0.0.1:8080 and log in with the username `budget` and the passwor
 
 The first time it runs, it creates an empty `budget.db` file next to the code. Add your own items from the Items page.
 
+## Sample data
+
+To see the app filled in, for a demo or screenshots, create a separate database with invented numbers:
+
+```sh
+BUDGET_DB=demo.db python3 demo/seed_demo.py
+```
+
+On Windows PowerShell: `$env:BUDGET_DB="demo.db"; python demo\seed_demo.py`
+
+Then start the app with the same `BUDGET_DB` value. The script refuses to add to a database that already has items, so it can't mix sample data into real data. Delete `demo.db` when you're done.
+
 ## Configuration
 
 | Variable | Required | Purpose |
