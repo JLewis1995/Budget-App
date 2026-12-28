@@ -90,7 +90,7 @@ Back up the database regularly. The safe way to copy a SQLite file while the app
 - Credit card total = the sum of the card charges.
 - Discretionary Savings = the total of the discretionary savings items.
 - Gross on an income line is for reference only and is not used in any total.
-- A bill with sub-lines counts only through its sub-lines. Its own amount is ignored, and the Bills total adds up the sub-lines once.
+- A bill with sub-lines counts only through its sub-lines. Its own amount is ignored, and the totals count the sub-lines once.
 - The Snapshot's Mortgage row is the total of the sub-lines under the bill named Mortgage. Other bills with no tag fall into "Other bills".
 - Discretionary (bottom line) = net pay − bills − mandatory savings − discretionary savings. Positive means money left over.
 - The gross-to-net walk shows an "Unexplained difference" until taxes are itemized as deductions. Tag deductions as pre-tax, tax, or post-tax to include them in the walk.

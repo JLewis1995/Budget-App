@@ -105,12 +105,12 @@
           {% if key == 'bill' %}{{ add_sub_row(r) }}{% endif %}
         {% endif %}
       {% endfor %}
-      {% if key == 'card' or key == 'bill' %}
+      {% if key == 'card' %}
       <tr class="total">
-        <td colspan="4">{{ 'Credit card total' if key == 'card' else 'Bills total (excl. credit card)' }}</td>
-        <td class="num">{{ (snap.card.pay if key == 'card' else snap.totals.bill.pay)|money }}</td>
-        <td class="num">{{ (snap.card.monthly if key == 'card' else snap.totals.bill.monthly)|money }}</td>
-        <td class="num">{{ (snap.card.yearly if key == 'card' else snap.totals.bill.yearly)|money }}</td>
+        <td colspan="4">Credit card total</td>
+        <td class="num">{{ snap.card.pay|money }}</td>
+        <td class="num">{{ snap.card.monthly|money }}</td>
+        <td class="num">{{ snap.card.yearly|money }}</td>
         <td></td>
       </tr>
       {% endif %}
