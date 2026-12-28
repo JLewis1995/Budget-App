@@ -1,5 +1,4 @@
 import os
-import sqlite3
 from collections import OrderedDict
 from datetime import date
 from pathlib import Path
@@ -101,55 +100,6 @@ def snapshot(request: Request):
         rollup = calc.category_rollup(c)
     upcoming = calc.upcoming(snap["lines"], date.today())
     return render(request, "snapshot.html", title="Snapshot", snap=snap, rollup=rollup, upcoming=upcoming)
-
-
-# ---------- What if (temporary numbers, nothing is saved) ----------
-
-def scenario_snapshot(paycheck, k401, extra):
-    """Run the snapshot on an in-memory copy of the database with the given changes applied."""
-    src = sqlite3.connect(DB_PATH)
-    mem = sqlite3.connect(":memory:")
-    src.backup(mem)
-    src.close()
-    mem.row_factory = sqlite3.Row
-    try:
-        if paycheck is not None:
-            mem.execute("UPDATE line SET amount=? WHERE section='income' AND per_year=24", (paycheck,))
-        if k401 is not None:
-            mem.execute("UPDATE line SET amount=? WHERE section='deduction' AND name='401k deposit'", (k401,))
-        if extra:
-            mem.execute(
-                "INSERT INTO line (section, name, amount, per_year, category, note, sort) "
-                "VALUES ('bill', 'What-if extra spending', ?, 12, '', '', 99999)", (extra,),
-            )
-        return calc.snapshot(mem)
-    finally:
-        mem.close()
-
-
-@app.get("/whatif")
-def whatif(request: Request, paycheck: str | None = None, k401: str | None = None, extra: str | None = None):
-    with db() as c:
-        now = calc.snapshot(c)
-    current_paycheck = next((r["amount"] for r in now["lines"] if r["section"] == "income" and r["per_year"] == 24), 0)
-    current_401k = next((r["amount"] for r in now["lines"] if r["name"] == "401k deposit"), 0)
-    # Form values: the page starts with today's numbers; a blank field means no change.
-    if paycheck is None and k401 is None and extra is None:
-        form = {"paycheck": f"{current_paycheck:.2f}", "k401": f"{current_401k:g}", "extra": ""}
-    else:
-        form = {"paycheck": paycheck or "", "k401": k401 or "", "extra": extra or ""}
-    new_pay = num(form["paycheck"])
-    new_401k = num(form["k401"])
-    new_extra = num(form["extra"]) or 0
-    later = scenario_snapshot(new_pay, new_401k, new_extra)
-    rows = [
-        ("Net pay", now["net_pay"]["monthly"], later["net_pay"]["monthly"], ""),
-        ("Bills and credit card", now["bills"]["monthly"], later["bills"]["monthly"], ""),
-        ("Mandatory savings", now["totals"]["mandatory"]["monthly"], later["totals"]["mandatory"]["monthly"], ""),
-        ("Discretionary savings", now["totals"]["discretionary"]["monthly"], later["totals"]["discretionary"]["monthly"], ""),
-        ("Left over (discretionary)", now["left_over"]["monthly"], later["left_over"]["monthly"], "total"),
-    ]
-    return render(request, "whatif.html", title="What if", form=form, rows=rows)
 
 
 # ---------- Items (editing, one tab per section) ----------

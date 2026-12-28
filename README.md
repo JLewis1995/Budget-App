@@ -7,7 +7,6 @@ It is built for one person. Data is stored in a single SQLite file, so there is 
 ## Features
 
 - **Snapshot**: a summary table (bills, savings, discretionary, what remains) per pay period, month, and year, a chart of spending by category, and a "Coming up" box for yearly and semi-yearly items due soon.
-- **What if**: change the net paycheck, the 401k percentage, or add monthly spending, and see the effect. Nothing is saved.
 - **Items**: one tab per section (income, paycheck deductions, employer contributions, monthly bills, credit card, mandatory savings, discretionary savings). Edit rows inline, or add one at the bottom of a tab.
 - **Categories**: spending share by category, with a page per category.
 - **Wants**: wish lists grouped into tables, with price, status, link, and note. Drag an item to move it to another table.
