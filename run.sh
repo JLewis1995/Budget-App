@@ -8,4 +8,7 @@ set -eu
 : "${BUDGET_PASSWORD:?Set BUDGET_PASSWORD first (see the example in run.sh)}"
 : "${BUDGET_SECRET:?Set BUDGET_SECRET first (see the example in run.sh)}"
 cd "$(dirname "$0")"
-exec python3 -m uvicorn main:app --host 127.0.0.1 --port 8080 --reload
+# Use the virtual environment from the install steps when it exists.
+PY=python3
+if [ -x .venv/bin/python ]; then PY=.venv/bin/python; fi
+exec "$PY" -m uvicorn main:app --host 127.0.0.1 --port 8080 --reload

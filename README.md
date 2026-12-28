@@ -28,11 +28,21 @@ $env:BUDGET_SECRET = "a-long-random-string"
 macOS or Linux:
 
 ```sh
-python3 -m pip install -r requirements.txt
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
 export BUDGET_PASSWORD="choose-a-password-of-12-or-more-characters"
 export BUDGET_SECRET="$(openssl rand -hex 32)"
 ./run.sh
 ```
+
+Notes for macOS and Linux:
+
+- You need Python 3.10 or newer. Check with `python3 --version`. On macOS, install it from python.org or with Homebrew (`brew install python`).
+- On Debian or Ubuntu, if `python3 -m venv` fails, install the venv module first: `sudo apt install python3-venv`.
+- `run.sh` uses the `.venv` folder automatically, so you only need the activate line in each new terminal if you run other Python commands yourself.
+- The `openssl` command makes a random secret. It is installed on most systems; on a minimal system, use any long random text instead.
+- Stop the app with Ctrl+C. The database is `budget.db` in the project folder, so back it up by copying the file while the app is stopped.
 
 Open http://127.0.0.1:8080 and log in with the username `budget` and the password you chose. The app will not start without `BUDGET_PASSWORD` and `BUDGET_SECRET`.
 
