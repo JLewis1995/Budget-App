@@ -135,10 +135,32 @@ tr.parent td { font-weight: 600; }
 .toggle { font-size: 0.8em; padding: 2px 8px; margin-left: 6px; }
 .muted { color: #6b7280; }
 
-/* Phones: item rows show the name and the three totals. Tap the name to open the full editor. */
+/* Items on desktop: the "+ New item" button is for phones only */
+tr.newtoggle { display: none; }
+
+/* Phones: the table header is dropped; each row labels its own totals.
+   A closed row is one line: name, Pay period, Monthly, Yearly. Tap the name to open the full editor. */
 @media (max-width: 700px) {
-  table.items th.edit, table.items td.edit { display: none; }
+  table.items, table.items tbody { display: block; }
+  table.items thead { display: none; }
+  table.items tr.line, table.items tr.parent, table.items tr.total {
+    display: grid; grid-template-columns: 1fr 74px 74px 74px 64px; column-gap: 8px; align-items: end;
+    padding: 8px 0; border-bottom: 1px solid var(--line);
+  }
+  table.items tr.line td, table.items tr.parent td, table.items tr.total td {
+    display: block; border: none; padding: 0; text-align: right;
+  }
+  table.items tr.line td:first-child, table.items tr.parent td:first-child, table.items tr.total td:first-child { text-align: left; }
+  table.items tr.line td.edit, table.items tr.parent td.edit { display: none; }
+  table.items tr.line td.actions { visibility: hidden; }
   table.items tr.line .edit-btn, table.items tr.parent .edit-btn { display: none; }
+  table.items tr.line td[data-label]::before, table.items tr.parent td[data-label]::before,
+  table.items tr.open td[data-label]::before {
+    content: attr(data-label); display: block; font-size: 0.7em; color: #6b7280;
+  }
+  table.items tr.total { font-weight: 600; }
+
+  /* Opened item: the whole row stacks into the editor */
   table.items tr.line.open, table.items tr.parent.open {
     display: block; padding: 10px 0; border-bottom: 1px solid var(--line);
   }
@@ -146,17 +168,16 @@ tr.parent td { font-weight: 600; }
     display: block; width: 100%; text-align: left; padding: 3px 0; border: none;
   }
   table.items tr.line.open td.edit, table.items tr.parent.open td.edit { display: block; }
+  table.items tr.line.open td.actions, table.items tr.parent td.actions { visibility: visible; }
   table.items tr.line.open .edit-btn, table.items tr.parent.open .edit-btn { display: inline-block; margin: 6px 6px 0 0; }
-  table.items tr.line.open td[data-label]::before, table.items tr.parent.open td[data-label]::before {
-    content: attr(data-label); display: block; font-size: 0.75em; color: #6b7280;
-  }
   table.items tr.open input, table.items tr.open select { width: 100% !important; text-align: left; }
-  table.items tr.line.open td.num, table.items tr.parent.open td.num { text-align: left; }
-  table.items tr.addrow { display: block; padding: 8px 0; border-top: 1px solid var(--line); }
-  table.items tr.addrow td { display: block; width: 100%; padding: 3px 0; border: none; }
-  table.items tr.addrow td:empty { display: none; }
-  table.items tr.addrow input, table.items tr.addrow select { width: 100% !important; }
-  table.items tr.addrow td[colspan] { display: none; }
-  table.items tr.total td[colspan] { white-space: normal; }
-}
 
+  /* Add item: hidden until "+ New item" is tapped */
+  tr.newtoggle { display: block; padding: 8px 0; }
+  table.items tr.addrow:not(.sub) { display: none; }
+  table.items tr.addrow:not(.sub).open { display: block; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  table.items tr.addrow.sub { display: block; }
+  table.items tr.addrow td { display: block; width: 100%; padding: 3px 0; border: none; text-align: left; }
+  table.items tr.addrow td:empty, table.items tr.addrow td[colspan] { display: none; }
+  table.items tr.addrow input, table.items tr.addrow select { width: 100% !important; text-align: left; }
+}

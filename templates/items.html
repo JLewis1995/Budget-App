@@ -59,8 +59,8 @@
 <tr class="parent">
   <td onclick="this.parentNode.classList.toggle('open')" style="border-left: 4px solid transparent;"><input form="f{{ r.id }}" name="name" value="{{ r.name }}"></td>
   <td class="num muted edit" data-label="Sub-lines">{{ count }} sub-line{{ '' if count == 1 else 's' }}</td>
-  <td></td>
-  <td></td>
+  <td class="edit"></td>
+  <td class="edit"></td>
   <td class="num" data-label="Pay period">{{ r.pay|money }}</td>
   <td class="num" data-label="Monthly">{{ r.monthly|money }}</td>
   <td class="num" data-label="Yearly">{{ r.yearly|money }}</td>
@@ -114,6 +114,9 @@
         <td></td>
       </tr>
       {% endif %}
+      <tr class="newtoggle">
+        <td colspan="12"><button type="button" class="toggle" onclick="this.closest('tbody').querySelector('tr.addrow:not(.sub)').classList.toggle('open')">+ New item</button></td>
+      </tr>
       <tr class="addrow">
         <td><input form="new-{{ key }}" name="name" placeholder="New item" required{{ ' autofocus' if focus == 'add' }}></td>
         <td><input form="new-{{ key }}" name="amount" type="text" inputmode="decimal" placeholder="$0.00" class="amt"></td>
