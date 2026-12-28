@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 
+{% block mainattrs %} data-live{% endblock %}
+
 {% macro line_row(r, freqs, child_of=None) %}
-<tr class="line {{ 'flash' if flash_id == r.id }}{{ ' sub kids-' ~ child_of if child_of }}"{{ ' hidden' if child_of }}>
+<tr class="line {{ 'flash' if flash_id == r.id }}{{ ' sub kids-' ~ child_of if child_of }}" data-id="{{ r.id }}"{{ ' hidden' if child_of }}>
   <td onclick="this.parentNode.classList.toggle('open')" style="border-left: 4px solid {{ cat_color(r.category) if r.category else 'transparent' }};{{ ' padding-left: 22px;' if child_of }}"><input form="f{{ r.id }}" name="name" value="{{ r.name }}"></td>
   <td class="edit" data-label="Amount"><input form="f{{ r.id }}" name="amount" type="text" inputmode="decimal" value="{{ r.amount if r.per_year == -1 else r.amount|money }}" class="amt"></td>
   <td class="edit" data-label="Frequency">
@@ -28,7 +30,7 @@
   <td class="num" data-label="Monthly">{{ r.monthly|money }}</td>
   <td class="num" data-label="Yearly">{{ r.yearly|money }}</td>
   <td class="actions">
-    {% if r.section == 'bill' and not child_of and not r.is_parent %}<button type="button" class="toggle edit-btn" data-keep="1" onclick="toggleKids({{ r.id }}, this)">+ sub-line</button>{% endif %}
+    {% if r.section == 'bill' and not child_of and not r.is_parent %}<button type="button" class="toggle edit-btn" data-keep="1" data-kids="{{ r.id }}" onclick="toggleKids({{ r.id }}, this)">+ sub-line</button>{% endif %}
     <button class="edit-btn" form="f{{ r.id }}">Save</button>
     <button class="danger edit-btn" form="d{{ r.id }}">×</button>
   </td>
@@ -56,7 +58,7 @@
 {% endmacro %}
 
 {% macro parent_row(r, count) %}
-<tr class="parent">
+<tr class="parent" data-id="{{ r.id }}">
   <td onclick="this.parentNode.classList.toggle('open')" style="border-left: 4px solid transparent;"><input form="f{{ r.id }}" name="name" value="{{ r.name }}"></td>
   <td class="num muted edit" data-label="Sub-lines">{{ count }} sub-line{{ '' if count == 1 else 's' }}</td>
   <td class="edit"></td>
@@ -65,7 +67,7 @@
   <td class="num" data-label="Monthly">{{ r.monthly|money }}</td>
   <td class="num" data-label="Yearly">{{ r.yearly|money }}</td>
   <td class="actions">
-    <button type="button" class="toggle" onclick="toggleKids({{ r.id }}, this)">Show</button>
+    <button type="button" class="toggle" data-kids="{{ r.id }}" onclick="toggleKids({{ r.id }}, this)">Show</button>
     <button class="edit-btn" form="f{{ r.id }}">Save</button>
     <button class="danger edit-btn" form="d{{ r.id }}">×</button>
   </td>
@@ -117,7 +119,7 @@
       <tr class="newtoggle">
         <td colspan="12"><button type="button" class="toggle" onclick="this.closest('tbody').querySelector('tr.addrow:not(.sub)').classList.toggle('open')">+ New item</button></td>
       </tr>
-      <tr class="addrow">
+      <tr class="addrow" data-id="add-{{ key }}">
         <td><input form="new-{{ key }}" name="name" placeholder="New item" required{{ ' autofocus' if focus == 'add' }}></td>
         <td><input form="new-{{ key }}" name="amount" type="text" inputmode="decimal" placeholder="$0.00" class="amt"></td>
         <td>

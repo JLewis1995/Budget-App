@@ -82,9 +82,11 @@ def main():
             ("Travel", "Mountain cabin", None, "", "Idea", "Not priced yet"),
         ]
         for i, (cat, name, price, link, status, note) in enumerate(wants, start=1):
+            # Status is kept in the note, as the app does now that the status column is gone.
+            text = f"Status: {status}" + (f". {note}" if note else "")
             c.execute(
-                "INSERT INTO want (category, name, price, link, status, note, sort) VALUES (?,?,?,?,?,?,?)",
-                (cat, name, price, link, status, note, i),
+                "INSERT INTO want (category, name, price, link, note, sort) VALUES (?,?,?,?,?,?)",
+                (cat, name, price, link, text, i),
             )
 
         # Debts and assets

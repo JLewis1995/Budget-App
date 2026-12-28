@@ -276,10 +276,9 @@ def wants(request: Request, focus: str | None = None):
         groups.setdefault(r["category"], []).append(r)
     group_totals = {k: sum(r["price"] or 0 for r in v) for k, v in groups.items()}
     table_ids = {t["name"]: t["id"] for t in tables}
-    statuses = sorted({r["status"] for r in rows if r["status"]})
     return render(
         request, "wants.html", title="Wants", groups=groups, group_totals=group_totals,
-        table_ids=table_ids, statuses=statuses, focus=focus,
+        table_ids=table_ids, focus=focus,
     )
 
 
@@ -317,14 +316,14 @@ def delete_want_table(table_id: int):
 @app.post("/want/add")
 def add_want(
     category: str = Form(...), name: str = Form(...), price: str = Form(""),
-    link: str = Form(""), status: str = Form(""), note: str = Form(""),
+    link: str = Form(""), note: str = Form(""),
 ):
     with db() as c:
         sort = c.execute("SELECT COALESCE(MAX(sort),0)+1 FROM want").fetchone()[0]
         c.execute("INSERT OR IGNORE INTO want_table (name, sort) VALUES (?, (SELECT COALESCE(MAX(sort),0)+1 FROM want_table))", (category.strip(),))
         c.execute(
-            "INSERT INTO want (category, name, price, link, status, note, sort) VALUES (?,?,?,?,?,?,?)",
-            (category.strip(), name.strip(), num(price), link.strip(), status.strip(), note.strip(), sort),
+            "INSERT INTO want (category, name, price, link, note, sort) VALUES (?,?,?,?,?,?)",
+            (category.strip(), name.strip(), num(price), link.strip(), note.strip(), sort),
         )
     return redirect(f"/wants?focus={quote(category.strip())}")
 
@@ -332,13 +331,13 @@ def add_want(
 @app.post("/want/{want_id}/save")
 def save_want(
     want_id: int, name: str = Form(...), price: str = Form(""), link: str = Form(""),
-    status: str = Form(""), note: str = Form(""), category: str = Form(...),
+    note: str = Form(""), category: str = Form(...),
 ):
     with db() as c:
         c.execute("INSERT OR IGNORE INTO want_table (name, sort) VALUES (?, (SELECT COALESCE(MAX(sort),0)+1 FROM want_table))", (category.strip(),))
         c.execute(
-            "UPDATE want SET category=?, name=?, price=?, link=?, status=?, note=? WHERE id=?",
-            (category.strip(), name.strip(), num(price), link.strip(), status.strip(), note.strip(), want_id),
+            "UPDATE want SET category=?, name=?, price=?, link=?, note=? WHERE id=?",
+            (category.strip(), name.strip(), num(price), link.strip(), note.strip(), want_id),
         )
     return redirect("/wants")
 

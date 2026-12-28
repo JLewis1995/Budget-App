@@ -30,7 +30,6 @@ CREATE TABLE IF NOT EXISTS want (
     name TEXT NOT NULL,
     price REAL,                       -- NULL = not priced yet
     link TEXT NOT NULL DEFAULT '',
-    status TEXT NOT NULL DEFAULT '',
     note TEXT NOT NULL DEFAULT '',
     sort INTEGER NOT NULL DEFAULT 0
 );
@@ -96,4 +95,13 @@ def init_db():
         cols = {row[1] for row in c.execute("PRAGMA table_info(line)")}
         if "parent_id" not in cols:
             c.execute("ALTER TABLE line ADD COLUMN parent_id INTEGER")
+        # Wants used to have a status column. Its text moves into the note, then the column is dropped.
+        want_cols = {row[1] for row in c.execute("PRAGMA table_info(want)")}
+        if "status" in want_cols:
+            for r in c.execute("SELECT id, status, note FROM want WHERE TRIM(status) <> ''").fetchall():
+                text = f"Status: {r['status'].strip()}"
+                if r["note"].strip():
+                    text += f". {r['note'].strip()}"
+                c.execute("UPDATE want SET note=? WHERE id=?", (text, r["id"]))
+            c.execute("ALTER TABLE want DROP COLUMN status")
         sync_categories(c)
