@@ -7,7 +7,7 @@ It is built for one person. Data is stored in a single SQLite file, so there is 
 ## Features
 
 - **Snapshot**: a summary table (bills, savings, discretionary, what remains) per pay period, month, and year, a chart of spending by category, and a "Coming up" box for yearly and semi-yearly items due soon.
-- **Items**: one tab per section (income, paycheck deductions, employer contributions, monthly bills, credit card, mandatory savings, discretionary savings). Edit rows inline, or add one at the bottom of a tab.
+- **Items**: one tab per section (income, paycheck deductions, employer contributions, monthly bills, credit card, mandatory savings, discretionary savings). Edit rows inline, or add one at the bottom of a tab. A bill can have sub-lines: its total is the sum of the sub-lines, and it shows collapsed with a Show button. A bill named Mortgage feeds the Snapshot's Mortgage row, so give it its parts (for example, principal and interest, insurance, taxes) as sub-lines.
 - **Categories**: spending share by category, with a page per category.
 - **Wants**: wish lists grouped into tables, with price, status, link, and note. Drag an item to move it to another table.
 - **Debts & assets**: loans, assets, and net worth.
@@ -90,6 +90,8 @@ Back up the database regularly. The safe way to copy a SQLite file while the app
 - Credit card total = the sum of the card charges.
 - Discretionary Savings = the total of the discretionary savings items.
 - Gross on an income line is for reference only and is not used in any total.
+- A bill with sub-lines counts only through its sub-lines. Its own amount is ignored, and the Bills total adds up the sub-lines once.
+- The Snapshot's Mortgage row is the total of the sub-lines under the bill named Mortgage. Other bills with no tag fall into "Other bills".
 - Discretionary (bottom line) = net pay − bills − mandatory savings − discretionary savings. Positive means money left over.
 - The gross-to-net walk shows an "Unexplained difference" until taxes are itemized as deductions. Tag deductions as pre-tax, tax, or post-tax to include them in the walk.
 - Items in a category listed in `NOT_COUNTED` (in `calc.py`) are shown but left out of every total. It is empty by default.

@@ -21,7 +21,8 @@ CREATE TABLE IF NOT EXISTS line (
     summary_key TEXT NOT NULL DEFAULT '',  -- which Snapshot row a bill feeds
     account TEXT NOT NULL DEFAULT '',
     gross REAL,                       -- info only, income lines
-    tax_type TEXT NOT NULL DEFAULT '' -- deductions: pre_tax | post_tax | tax. Blank counts as post_tax.
+    tax_type TEXT NOT NULL DEFAULT '', -- deductions: pre_tax | post_tax | tax. Blank counts as post_tax.
+    parent_id INTEGER                 -- bills: the parent line this is a sub-line of. NULL = top-level.
 );
 CREATE TABLE IF NOT EXISTS want (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -91,4 +92,8 @@ def init_db():
     """Create tables if they are missing. Only creates; it never rewrites existing data."""
     with db() as c:
         c.executescript(SCHEMA)
+        # Databases made before sub-lines existed get the column added. Existing rows are not changed.
+        cols = {row[1] for row in c.execute("PRAGMA table_info(line)")}
+        if "parent_id" not in cols:
+            c.execute("ALTER TABLE line ADD COLUMN parent_id INTEGER")
         sync_categories(c)

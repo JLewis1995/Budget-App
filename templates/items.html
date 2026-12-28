@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 
-{% macro line_row(r, freqs) %}
-<tr class="{{ 'flash' if flash_id == r.id }}">
-  <td style="border-left: 4px solid {{ cat_color(r.category) if r.category else 'transparent' }};"><input form="f{{ r.id }}" name="name" value="{{ r.name }}"></td>
+{% macro line_row(r, freqs, child_of=None) %}
+<tr class="{{ 'flash' if flash_id == r.id }}{{ ' sub kids-' ~ child_of if child_of }}"{{ ' hidden' if child_of }}>
+  <td style="border-left: 4px solid {{ cat_color(r.category) if r.category else 'transparent' }};{{ ' padding-left: 22px;' if child_of }}"><input form="f{{ r.id }}" name="name" value="{{ r.name }}"></td>
   <td><input form="f{{ r.id }}" name="amount" type="text" inputmode="decimal" value="{{ r.amount if r.per_year == -1 else r.amount|money }}" class="amt"></td>
   <td>
     <select form="f{{ r.id }}" name="per_year">
@@ -28,6 +28,44 @@
   <td class="num">{{ r.monthly|money }}</td>
   <td class="num">{{ r.yearly|money }}</td>
   <td class="actions">
+    {% if r.section == 'bill' and not child_of and not r.is_parent %}<button type="button" class="toggle" data-keep="1" onclick="toggleKids({{ r.id }}, this)">+ sub-line</button>{% endif %}
+    <button form="f{{ r.id }}">Save</button>
+    <button form="d{{ r.id }}" class="danger">×</button>
+  </td>
+</tr>
+{% endmacro %}
+
+{% macro add_sub_row(r) %}
+<tr class="sub kids-{{ r.id }}" hidden>
+  <td style="padding-left: 22px;"><input form="sn{{ r.id }}" name="name" placeholder="New sub-line" required></td>
+  <td><input form="sn{{ r.id }}" name="amount" type="text" inputmode="decimal" placeholder="$0.00" class="amt"></td>
+  <td>
+    <select form="sn{{ r.id }}" name="per_year">
+      {% for v, label in freqs %}<option value="{{ v }}" {% if v == 12 %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </td>
+  <td>
+    <select form="sn{{ r.id }}" name="category">
+      <option value="">— none —</option>
+      {% for cat in cats %}<option value="{{ cat.name }}">{{ cat.name }}</option>{% endfor %}
+    </select>
+  </td>
+  <td colspan="3"></td>
+  <td><button form="sn{{ r.id }}">Add</button></td>
+</tr>
+{% endmacro %}
+
+{% macro parent_row(r, count) %}
+<tr class="parent">
+  <td style="border-left: 4px solid transparent;"><input form="f{{ r.id }}" name="name" value="{{ r.name }}"></td>
+  <td class="num muted">{{ count }} sub-line{{ '' if count == 1 else 's' }}</td>
+  <td></td>
+  <td></td>
+  <td class="num">{{ r.pay|money }}</td>
+  <td class="num">{{ r.monthly|money }}</td>
+  <td class="num">{{ r.yearly|money }}</td>
+  <td class="actions">
+    <button type="button" class="toggle" onclick="toggleKids({{ r.id }}, this)">Show</button>
     <button form="f{{ r.id }}">Save</button>
     <button form="d{{ r.id }}" class="danger">×</button>
   </td>
@@ -55,7 +93,18 @@
       </tr>
     </thead>
     <tbody>
-      {% for r in snap.sections[key] %}{{ line_row(r, freqs) }}{% endfor %}
+      {% set parent_ids = snap.sections[key] | selectattr('is_parent') | map(attribute='id') | list %}
+      {% for r in snap.sections[key] if r.parent_id not in parent_ids %}
+        {% if r.is_parent %}
+          {% set kids = snap.sections[key] | selectattr('parent_id', 'equalto', r.id) | list %}
+          {{ parent_row(r, kids|length) }}
+          {% for k in kids %}{{ line_row(k, freqs, r.id) }}{% endfor %}
+          {{ add_sub_row(r) }}
+        {% else %}
+          {{ line_row(r, freqs) }}
+          {% if key == 'bill' %}{{ add_sub_row(r) }}{% endif %}
+        {% endif %}
+      {% endfor %}
       {% if key == 'card' or key == 'bill' %}
       <tr class="total">
         <td colspan="4">{{ 'Credit card total' if key == 'card' else 'Bills total (excl. credit card)' }}</td>
@@ -101,5 +150,21 @@
 {% for r in snap.lines %}
 <form id="f{{ r.id }}" method="post" action="/line/{{ r.id }}/save"><button hidden aria-hidden="true"></button></form>
 <form id="d{{ r.id }}" method="post" action="/line/{{ r.id }}/delete" onsubmit="return confirm('Delete {{ r.name|e }}?')"></form>
+{% if r.section == 'bill' %}
+<form id="sn{{ r.id }}" method="post" action="/line/add">
+  <input type="hidden" name="section" value="bill">
+  <input type="hidden" name="parent_id" value="{{ r.id }}">
+  <button hidden aria-hidden="true"></button>
+</form>
+{% endif %}
 {% endfor %}
+
+<script>
+function toggleKids(id, btn) {
+  const rows = document.querySelectorAll('.kids-' + id);
+  const show = rows.length > 0 && rows[0].hidden;
+  rows.forEach(r => r.hidden = !show);
+  if (!btn.dataset.keep) btn.textContent = show ? 'Hide' : 'Show';
+}
+</script>
 {% endblock %}

@@ -14,6 +14,7 @@ SECTION_LABELS = {
     "discretionary": "Discretionary Savings (total of these items)",
 }
 EXPENSE_SECTIONS = ("bill", "card", "mandatory", "discretionary")
+MORTGAGE_NAME = "Mortgage"  # a bill with this name, once it has sub-lines, feeds the Mortgage row
 # Category names whose items are shown on the Items page but left out of every total
 # (for example, planned expenses you have not paid yet). Empty by default.
 NOT_COUNTED = set()
@@ -30,19 +31,24 @@ def triple(yearly):
 
 
 def _enriched_lines(c):
-    rows = []
     gross_y = sum((r["gross"] or 0) for r in c.execute("SELECT gross FROM line WHERE section='income'"))
-    for r in c.execute("SELECT * FROM line ORDER BY sort, id"):
-        d = dict(r)
+    rows = [dict(r) for r in c.execute("SELECT * FROM line ORDER BY sort, id")]
+    parent_ids = {d["parent_id"] for d in rows if d["parent_id"]}
+    for d in rows:
         if d["per_year"] == PCT:
             d["yearly"] = gross_y * d["amount"] / 100  # percent of yearly gross
         else:
             d["yearly"] = d["amount"] * d["per_year"]
+        d["is_parent"] = d["id"] in parent_ids
+    # A parent's amount is the sum of its sub-lines. It is shown, but never counted on its own.
+    for d in rows:
+        if d["is_parent"]:
+            d["yearly"] = sum(k["yearly"] for k in rows if k["parent_id"] == d["id"])
+    for d in rows:
         d["monthly"] = d["yearly"] / 12
         d["pay"] = d["yearly"] / PERIODS_PER_YEAR
         # Items in a NOT_COUNTED category are shown on the Items page but never added to any total.
-        d["counted"] = d["category"] not in NOT_COUNTED
-        rows.append(d)
+        d["counted"] = d["category"] not in NOT_COUNTED and not d["is_parent"]
     return rows
 
 
@@ -57,7 +63,13 @@ def snapshot(c):
     remaining = tot["income"] - bills - tot["mandatory"] - target
 
     # Top table: same rows and order as the sheet's Cash Bills table.
+    # Sub-lines of the Mortgage parent feed the Mortgage row.
+    mortgage_parents = {r["id"] for r in lines if r["is_parent"] and r["name"] == MORTGAGE_NAME}
+    mortgage_kids = {r["id"] for r in sections["bill"] if r["parent_id"] in mortgage_parents}
+
     def keyed(key):
+        if key == "mortgage":
+            return [r for r in sections["bill"] if r["id"] in mortgage_kids]
         return [r for r in sections["bill"] if r["summary_key"] == key]
 
     def first(items, field):
@@ -78,7 +90,8 @@ def snapshot(c):
     card_lines = sections["card"]
     card_row = {"label": "Credit Card", **triple(tot["card"]), "account": first(card_lines, "account"), "category": ""}
     summary.insert(1 if summary and summary[0]["label"] == "Mortgage" else 0, card_row)
-    unkeyed = [r for r in sections["bill"] if not r["summary_key"]]
+    unkeyed = [r for r in sections["bill"] if not r["summary_key"] and not r["is_parent"]
+               and r["id"] not in mortgage_kids]
     if unkeyed:
         add_row("Other bills", sum(r["yearly"] for r in unkeyed if r["counted"]), "", "")
     add_row("Discretionary Savings", target)
@@ -156,7 +169,8 @@ def category_rollup(c):
 
 def category_lines(c, name):
     key = name if name != "(none)" else ""
-    lines = [r for r in _enriched_lines(c) if r["section"] in EXPENSE_SECTIONS and r["category"] == key]
+    lines = [r for r in _enriched_lines(c)
+             if r["section"] in EXPENSE_SECTIONS and r["category"] == key and not r["is_parent"]]
     return lines, triple(sum(r["yearly"] for r in lines))
 
 

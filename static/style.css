@@ -128,3 +128,9 @@ input.swatch { width: 56px; height: 34px; padding: 2px; cursor: pointer; }
   table.items input[name="name"] { width: 120px; }
   table.items input.amt { width: 84px; }
 }
+
+/* Items: parent rows (bills with sub-lines) and their collapsed sub-lines */
+tr[hidden] { display: none !important; }
+tr.parent td { font-weight: 600; }
+.toggle { font-size: 0.8em; padding: 2px 8px; margin-left: 6px; }
+.muted { color: #6b7280; }

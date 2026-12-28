@@ -129,18 +129,24 @@ def category_list(c):
 def add_line(
     section: str = Form(...), name: str = Form(...), amount: str = Form("0"),
     per_year: float = Form(12), category: str = Form(""), note: str = Form(""), gross: str = Form(""),
-    tax_type: str = Form(""),
+    tax_type: str = Form(""), parent_id: str = Form(""),
 ):
     if section not in calc.SECTION_ORDER:
         return redirect("/items")
     with db() as c:
         sort = c.execute("SELECT COALESCE(MAX(sort),0)+1 FROM line").fetchone()[0]
+        # A sub-line must point at an existing bill; anything else makes it a top-level line.
+        parent = int(parent_id) if parent_id.strip().isdigit() else None
+        if parent is not None and not c.execute(
+            "SELECT 1 FROM line WHERE id=? AND section='bill'", (parent,)
+        ).fetchone():
+            parent = None
         c.execute(
-            "INSERT INTO line (section, name, amount, per_year, category, note, sort, gross, tax_type) "
-            "VALUES (?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO line (section, name, amount, per_year, category, note, sort, gross, tax_type, parent_id) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?)",
             (section, name.strip(), num(amount) or 0, per_year, category.strip(), note.strip(), sort,
              num(gross) if section == "income" else None,
-             tax_type if section == "deduction" and tax_type in calc.TAX_TYPES else ""),
+             tax_type if section == "deduction" and tax_type in calc.TAX_TYPES else "", parent),
         )
     return redirect(f"/items?tab={section}&focus=add")
 
@@ -183,6 +189,8 @@ def save_line(
 def delete_line(line_id: int):
     with db() as c:
         row = c.execute("SELECT section FROM line WHERE id=?", (line_id,)).fetchone()
+        # Sub-lines of a deleted parent are kept as top-level lines, not deleted.
+        c.execute("UPDATE line SET parent_id=NULL WHERE parent_id=?", (line_id,))
         c.execute("DELETE FROM line WHERE id=?", (line_id,))
     section = row["section"] if row else "income"
     return redirect(f"/items?tab={section}")
